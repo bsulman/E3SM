@@ -318,7 +318,7 @@ module pftvarcon
   real(r8), allocatable :: gcbr_q(:)           !effectiveness of roots in reducing runoff-driven erosion
   real(r8), allocatable :: gcpsi(:)            !bare ground LAI-decay parameter
   real(r8), allocatable :: pftcc(:)            !plant cover reduction factor for transport capacity
-!if (defined HUM_HOL)
+!if (defined HUM_HOL || defined MARSH)
   real(r8)              :: qflx_h2osfc_surfrate
   real(r8)              :: humhol_ht
   real(r8)              :: hum_frac
@@ -1089,7 +1089,7 @@ contains
     !data'//errMsg(__FILE__,__LINE__))
 !if (defined HUM_HOL)
     call ncd_io('humhol_ht', humhol_ht, 'read', ncid, readvar=readv, posNOTonfile=.true.)
-    if ( .not. readv) humhol_ht = 0.15_r8
+    if ( .not. readv) humhol_ht = 0.5_r8
     call ncd_io('humhol_dist', humhol_dist, 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if ( .not. readv) humhol_dist = 1.0_r8
     call ncd_io('hum_frac', hum_frac, 'read', ncid, readvar=readv, posNOTonfile=.true.)
@@ -1103,6 +1103,10 @@ contains
 ! Tidal cycle parameters
     ! Defaults from Teri's hard coded numbers
     ! Multiple parameters specified in params file like tide_coeff_amp_1, tide_coeff_amp_2, ...
+    call ncd_io('humhol_ht', humhol_ht, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv) humhol_ht = 0.2_r8
+    call ncd_io('humhol_dist', humhol_dist, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+    if ( .not. readv) humhol_dist = 1.0_r8
     call ncd_io('tide_baseline',tide_baseline, 'read', ncid, readvar=readv, posNOTonfile=.true.)
     if (.not. readv) tide_baseline = 0.0_r8
     do i=1,max_tide_coeffs
@@ -1137,6 +1141,11 @@ contains
    if ( .not. readv ) sal_opt(:) = 0.0_r8 
    call ncd_io('sal_tol', sal_tol(0:npft-1), 'read', ncid, readvar=readv, posNOTonfile=.true.)
    if ( .not. readv ) sal_tol(:) = 50.0_r8 
+
+   call ncd_io('humhol_ht', humhol_ht, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+   if ( .not. readv) humhol_ht = 0.2_r8
+   call ncd_io('humhol_dist', humhol_dist, 'read', ncid, readvar=readv, posNOTonfile=.true.)
+   if ( .not. readv) humhol_dist = 1.0_r8
 
    call ncd_io('waterlevel_threshold', waterlevel_threshold(0:npft-1), 'read', ncid, readvar=readv, posNOTonfile=.true.)
    if ( .not. readv ) waterlevel_threshold(:) = 5000000.0_r8 ! Default turned off with very deep surface water

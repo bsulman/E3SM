@@ -44,6 +44,7 @@ Module SoilHydrologyType
      real(r8), pointer :: icefrac_col       (:,:)  => null() ! col fraction of ice
      real(r8), pointer :: fcov_col          (:)    => null() ! col fractional impermeable area
      real(r8), pointer :: fsat_col          (:)    => null() ! col fractional area with water table at surface
+!     real(r8), pointer :: marsh_elev        (:)    => null() ! col marsh_elev
      real(r8), pointer :: h2osfc_thresh_col (:)    => null() ! col level at which h2osfc "percolates"   (time constant)
 
      ! VIC
@@ -139,6 +140,7 @@ contains
     allocate(this%icefrac_col       (begc:endc,nlevgrnd))        ; this%icefrac_col       (:,:)   = spval
     allocate(this%fcov_col          (begc:endc))                 ; this%fcov_col          (:)     = spval
     allocate(this%fsat_col          (begc:endc))                 ; this%fsat_col          (:)     = spval
+  !  allocate(this%marsh_elev        (begc:endc))                 ; this%marsh_elev        (:)     = spval
     allocate(this%h2osfc_thresh_col (begc:endc))                 ; this%h2osfc_thresh_col (:)     = spval
 
     allocate(this%hkdepth_col       (begc:endc))                 ; this%hkdepth_col       (:)     = spval
@@ -208,6 +210,11 @@ contains
     call hist_addfld1d (fname='FSAT',  units='unitless',  &
          avgflag='A', long_name='fractional area with water table at surface', &
          ptr_col=this%fsat_col, l2g_scale_type='veg')
+
+!    this%marsh_elev(begc:endc) = spval
+!    call hist_addfld1d (fname='marsh_elev',  units='m',  &
+!         avgflag='A', long_name='MEM marsh elevation', &
+!        ptr_col=this%marsh_elev, l2g_scale_type='veg')
 
     this%frost_table_col(begc:endc) = spval
     call hist_addfld1d (fname='FROST_TABLE',  units='m',  &

@@ -16,7 +16,7 @@ module SoilHydrologyMod
   use WaterfluxType     , only : waterflux_type
   use LandunitType      , only : lun_pp
   use ColumnType        , only : col_pp
-  use ColumnDataType    , only : col_es, col_ws, col_wf
+  use ColumnDataType    , only : col_es, col_ws, col_wf, col_cs
   use VegetationType    , only : veg_pp
   use VegetationDataType, only : veg_wf, veg_cf
   use CanopyStateType   , only : canopystate_type
@@ -97,12 +97,11 @@ contains
          wtfact           =>    soilstate_vars%wtfact_col           , & ! Input:  [real(r8) (:)   ]  maximum saturated fraction for a gridcell
          hksat            =>    soilstate_vars%hksat_col            , & ! Input:  [real(r8) (:,:) ]  hydraulic conductivity at saturation (mm H2O /s)
          bsw              =>    soilstate_vars%bsw_col              , & ! Input:  [real(r8) (:,:) ]  Clapp and Hornberger "b"
-         ! ht_above_stream  =>    soilhydrology_vars%ht_above_stream      , & ! Input: [real(r8) (:)] Height of soil column relative to stream (m). Used for tides
+         !ht_above_stream  =>    soilhydrology_vars%ht_above_stream      , & ! Input: [real(r8) (:)] Height of soil column relative to stream (m). Used for tides
 
          h2osoi_ice       =>    col_ws%h2osoi_ice      , & ! Input:  [real(r8) (:,:) ]  ice lens (kg/m2)                                
          h2osoi_liq       =>    col_ws%h2osoi_liq      , & ! Output: [real(r8) (:,:) ]  liquid water (kg/m2)                            
          h2osfc           =>    col_ws%h2osfc          , & !Output: [real(r8) (:)   ]  surface water (mm) 
-
          qflx_snow_h2osfc =>    col_wf%qflx_snow_h2osfc , & ! Input:  [real(r8) (:)   ]  snow falling on surface water (mm/s)
          qflx_floodc      =>    col_wf%qflx_floodc      , & ! Input:  [real(r8) (:)   ]  column flux of flood water from RTM
          qflx_evap_grnd   =>    col_wf%qflx_evap_grnd   , & ! Input:  [real(r8) (:)   ]  ground surface evaporation rate (mm H2O/s) [+]
@@ -126,6 +125,7 @@ contains
          fracice          =>    soilhydrology_vars%fracice_col      , & ! Output: [real(r8) (:,:) ]  fractional impermeability (-)
          icefrac          =>    soilhydrology_vars%icefrac_col      , & ! Output: [real(r8) (:,:) ]
          ice              =>    soilhydrology_vars%ice_col          , & ! Output: [real(r8) (:,:) ]  ice len in each VIC layers(ice, mm)
+         marsh_elev       =>    col_wf%marsh_elev                   , & ! Output: [real(r8) (:)   ]  marsh elevation
          max_infil        =>    soilhydrology_vars%max_infil_col    , & ! Output: [real(r8) (:)   ]  maximum infiltration capacity in VIC (mm)
          i_0              =>    soilhydrology_vars%i_0_col            & ! Output: [real(r8) (:)   ]  column average soil moisture in top VIC layers (mm)
          )
@@ -185,8 +185,8 @@ contains
 
 ! Kind of a scale issue here since we're explicitly simulating surface runoff further down for marsh columns. Maybe fsat should be zero?
 #if (defined MARSH)
-          fsat(c) = 1.0 * exp(-3.0_r8/humhol_ht*(zwt(c)))   
-          if (c .eq. 2) fsat(c) = min(1.0 * exp(-3.0_r8/humhol_ht*(zwt(c)-h2osfc(c)/1000.+humhol_ht)), 1._r8)
+         ! fsat(c) = 1.0 * exp(-3.0_r8/humhol_ht*(zwt(c)))   
+         ! if (c .eq. 2) fsat(c) = min(1.0 * exp(-3.0_r8/humhol_ht*(zwt(c)-h2osfc(c)/1000.+humhol_ht)), 1._r8)
 #endif
          ! use perched water table to determine fsat (if present)
          if ( frost_table(c) > zwt(c)) then
@@ -200,8 +200,8 @@ contains
 #endif
 
 #if (defined MARSH)
-            ! fsat(c) = 1.0 * exp(-3.0_r8/humhol_ht*(zwt(c)))   !at 30cm, hummock saturated at 5%
-             if (c .eq. 2) fsat(c) = min(1.0 * exp(-3.0_r8/humhol_ht*(zwt(c)-h2osfc(c)/1000.+humhol_ht)), 1._r8) !TAO 0.3 t 0.1, 0.15 to 0.35
+         ! fsat(c) = 1.0 * exp(-3.0_r8/humhol_ht*(zwt(c)))   !at 30cm, hummock saturated at 5%
+         ! if (c .eq. 2) fsat(c) = min(1.0 * exp(-3.0_r8/humhol_ht*(zwt(c)-h2osfc(c)/1000.+humhol_ht)), 1._r8) !TAO 0.3 t 0.1, 0.15 to 0.35
 #endif
 
          else
@@ -213,8 +213,8 @@ contains
 #endif   
 
 #if (defined MARSH)
-             fsat(c) = 1.0 * exp(-3.0_r8/humhol_ht*(zwt(c))) !at 30cm, hummock saturated at 5%
-             if (c .eq. 2) fsat(c) = min(1.0 * exp(-3.0_r8/humhol_ht*(zwt(c)-h2osfc(c)/1000.+humhol_ht)), 1._r8) !TAO 0.3 t 1.5, 0.15 to 0.35
+            ! fsat(c) = 1.0 * exp(-3.0_r8/humhol_ht*(zwt(c))) !at 30cm, hummock saturated at 5%
+            ! if (c .eq. 2) fsat(c) = min(1.0 * exp(-3.0_r8/humhol_ht*(zwt(c)-h2osfc(c)/1000.+humhol_ht)), 1._r8) !TAO 0.3 t 1.5, 0.15 to 0.35
 #endif 
          endif
          if (origflag == 1) then
@@ -318,6 +318,8 @@ contains
      use atm2lndType      , only : atm2lnd_type ! land river two way coupling
      use lnd2atmType      , only : lnd2atm_type
      use subgridAveMod    , only : c2g
+     use VegetationType    , only : veg_pp
+     use VegetationDataType, only : veg_wf, veg_cf
      use abortutils       , only : endrun
 #if (defined HUM_HOL || defined MARSH)
      use pftvarcon        , only : humhol_ht, humhol_dist, hum_frac, qflx_h2osfc_surfrate
@@ -435,9 +437,14 @@ contains
           hksat                =>    soilstate_vars%hksat_col                , & ! Input:  [real(r8) (:,:) ]  hydraulic conductivity at saturation (mm H2O /s)
           eff_porosity         =>    soilstate_vars%eff_porosity_col         , & ! Output: [real(r8) (:,:) ]  effective porosity = porosity - vol_ice
 
-          ht_above_stream      =>    soilhydrology_vars%ht_above_stream      , & ! Input: [real(r8) (:) ] Height above stream (m) used for tidal BC
-          dist_from_stream     =>    soilhydrology_vars%dist_from_stream     , & ! Input: [real(r8) (:) ] Distance from stream (m) used for tidal BC
-
+          !ht_above_stream      =>    soilhydrology_vars%ht_above_stream      , & ! Input: [real(r8) (:) ] Height above stream (m) used for tidal BC
+          !dist_from_stream     =>    soilhydrology_vars%dist_from_stream     , & ! Input: [real(r8) (:) ] Distance from stream (m) used for tidal BC
+          marsh_elev            =>    col_wf%marsh_elev                       , & ! Output: [real(r8) (:) ] MEM marsh elevation (m)
+          agnpp                 =>    veg_cf%agnpp                            , & ! Input:  [real(r8) (:)   ]  (gC/m2/s) aboveground NPP
+          bgnpp                 =>    veg_cf%bgnpp                            , & ! Input:  [real(r8) (:)   ]  (gC/m2/s) belowground NPP
+          frootc                =>    col_cs%frootc                           , & ! Input:  [real(r8) (:)   ] column-level C pool for fine root
+          totvegc_abg           =>    col_cs%totvegc_abg                  , & ! Input:  [real(r8) (:)   ] (gC/m2) total above vegetation carbon, excluding cpool averaged to column (p2c)
+          
           h2osfc_thresh        =>    soilhydrology_vars%h2osfc_thresh_col    , & ! Input:  [real(r8) (:)   ]  level at which h2osfc "percolates"
           zwt                  =>    soilhydrology_vars%zwt_col              , & ! Input:  [real(r8) (:)   ]  water table depth (m)
           zwt_perched          =>    soilhydrology_vars%zwt_perched_col      , & ! Input:  [real(r8) (:)   ]  perched water table depth (m)
@@ -737,12 +744,25 @@ contains
                   ! write(iulog,*),'grid cell',g,'column',c,'tide_height',h2osfc_tide(c),'salinity',col_ws%salinity(c)
 #endif
                else
-                  do ii=1,num_tide_comps
-                     h2osfc_tide(c) =    h2osfc_tide(c)    +  tide_coeff_amp(ii) * sin(2.0_r8*SHR_CONST_PI*(1/tide_coeff_period(ii)*(days*secspday+seconds) + tide_coeff_phase(ii)))
-                  enddo
+                  write (*, *) "no tide file specified"
+               !   do ii=1,num_tide_comps
+               !      h2osfc_tide(c) =    h2osfc_tide(c)    +  tide_coeff_amp(ii) * sin(2.0_r8*SHR_CONST_PI*(1/tide_coeff_period(ii)*(days*secspday+seconds) + tide_coeff_phase(ii)))
+               !   enddo
                endif
 
-                h2osfc_tide(c) = h2osfc_tide(c) + tide_baseline - humhol_ht *1000._r8
+               call get_curr_date(yr, mon, day, tod)
+               !if (yr <= 2020) then
+               !   marsh_elev(c) = humhol_ht
+               !else
+               !   if (h2osfc_tide(c) .gt. 0._r8) then
+               !      marsh_elev(c) = humhol_ht + (totvegc_abg(c) * 0.00001_r8) + (frootc(c) * 1.0E-38)
+               !   else
+               !      marsh_elev(c) = humhol_ht + (frootc(c) * 1.0E-38)
+               !   endif 
+               !endif
+                marsh_elev(c) = humhol_ht
+                h2osfc_tide(c) = h2osfc_tide(c) + tide_baseline - marsh_elev(c) * 1000._r8
+                write(iulog,*) tide_baseline,h2osfc_tide(c),marsh_elev(c)
                 ! Limit h2osfc_tide to above bedrock level
                 h2osfc_tide(c) = max(h2osfc_tide(c),-zi(c,nlevbed-1)*1000_r8)
 
@@ -775,7 +795,7 @@ contains
                   !turn off lateral transport if any ice is present at or below,
                   qflx_lat_aqu(c) = 0._r8
                else
-                  qflx_lat_aqu(c) =  2._r8*ka_hu * (h2osfc_tide(c)/1000._r8 - (h2osfc(c)/1000._r8 - zwt(c))) / max(dist_from_stream(c), 1.0_r8)
+                  qflx_lat_aqu(c) =  2._r8*ka_hu * (h2osfc_tide(c)/1000._r8 - (h2osfc(c)/1000._r8 - zwt(c))) / max(humhol_dist, 1.0_r8)
                endif
              
                 ! If flooded water surface of one column is higher than the other, add faster flow since aquifer transfer (ka parameters) is slow

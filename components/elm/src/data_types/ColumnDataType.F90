@@ -511,6 +511,7 @@ module ColumnDataType
     real(r8), pointer :: qflx_lat_aqu_layer   (:,:) => null() ! Lateral flux between hummock/hollow by layer (mm H2O/s)
     real(r8), pointer :: qflx_surf_input      (:)   => null() ! Runoff input from Hummock (mm H2O/s)
     real(r8), pointer :: qflx_tide            (:)   => null() ! tidal flux between consecutive timesteps TAO
+    real(r8), pointer :: marsh_elev           (:)   => null() ! MEM marsh elevation TAO
 
     real(r8), pointer :: mflx_infl_1d         (:)   => null() ! infiltration source in top soil control volume (kg H2O /s)
     real(r8), pointer :: mflx_dew_1d          (:)   => null() ! liquid+snow dew source in top soil control volume (kg H2O /s)
@@ -1506,12 +1507,12 @@ contains
    this%salinity(begc:endc) = spval
     call hist_addfld1d (fname='SALINITY',  units='ppt', &
          avgflag='A', long_name='Salinity concentration', &
-         ptr_col=this%salinity)
+         ptr_col=this%salinity, default='active')
 
    this%h2osfc_tide(begc:endc) = spval
    call hist_addfld1d (fname='H2OSFC_TIDE',  units='mm H2O',  &
       avgflag='A', long_name='Tide height above soil surface', &
-      ptr_col=this%h2osfc_tide)
+      ptr_col=this%h2osfc_tide, default='active')
    
 
     this%h2osoi_vol(begc:endc,:) = spval
@@ -5574,6 +5575,7 @@ contains
     allocate(this%qflx_lat_aqu_layer     (begc:endc,1:nlevgrnd))  ; this%qflx_lat_aqu_layer   (:,:) = spval
     allocate(this%qflx_surf_input        (begc:endc))             ; this%qflx_surf_input      (:)   = 0.0_r8
     allocate(this%qflx_tide              (begc:endc))             ; this%qflx_tide            (:)   = 0.0_r8
+    allocate(this%marsh_elev            (begc:endc))              ; this%marsh_elev           (:)  = spval
 
     !VSFM variables
     ncells = endc - begc + 1
@@ -5647,6 +5649,13 @@ contains
     call hist_addfld1d (fname='QFLX_TIDE',  units='mm H2O/s',  &
          avgflag='A', long_name='Tidal flux between marsh columns', &
          ptr_col=this%qflx_tide, default='active')
+
+   !TAO added 8/5/26
+   this%marsh_elev(begc:endc) = spval
+    call hist_addfld1d (fname='marsh_elev',  units='m',  &
+         avgflag='A', long_name='MEM marsh elevation', &
+         ptr_col=this%marsh_elev, default='active')
+
 #endif 
 
 
